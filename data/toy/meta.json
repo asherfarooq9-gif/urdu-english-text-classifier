@@ -1,0 +1,7 @@
+{
+  "name": "toy-headlines-v1",
+  "kind": "toy",
+  "note": "100 short headlines written by an AI assistant (Claude) as original text, for smoke tests only. NOT real news, NOT a benchmark. The Urdu text has NOT been reviewed by a native speaker; owner review required.",
+  "license": "MIT (same as repository); original text, no third-party content",
+  "language_mix": "Urdu script, English, a few Roman Urdu"
+}
