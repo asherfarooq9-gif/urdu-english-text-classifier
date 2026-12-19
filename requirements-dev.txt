@@ -1,4 +1,4 @@
-# Dev/test tooling pins (Python >= 3.12 as resolved here). Runtime pins: requirements.txt
+# Dev/test tooling pins (Python >= 3.12 as resolved here). Runtime pins: requirements.txt (compiled from requirements.in)
 -r requirements.txt
 bandit==1.9.4
 httpx2==2.18.1

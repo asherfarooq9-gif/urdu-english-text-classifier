@@ -48,7 +48,7 @@ def test_bad_records_rejected(tmp_path):
     with pytest.raises(DataError):
         load_jsonl(p)
     p.write_bytes(b"\xff\xfe\x00")
-    with pytest.raises(UnicodeDecodeError):
+    with pytest.raises(DataError, match="UTF-8"):
         load_jsonl(p)
     p.write_text("\n\n", encoding="utf-8")
     with pytest.raises(DataError, match="no examples"):

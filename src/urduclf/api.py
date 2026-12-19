@@ -21,6 +21,7 @@ from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field, ValidationError
+from starlette.concurrency import run_in_threadpool
 
 from urduclf.config import Settings
 from urduclf.langid import detect_language
@@ -63,7 +64,14 @@ def create_app(
     model = classifier or load_model(settings.model_path)
     api_key = settings.api_key.get_secret_value() if settings.api_key else ""
 
-    app = FastAPI(title="Urdu/English headline classifier", version="0.1.0")
+    # No /docs or /openapi.json: they would advertise the API to anyone who can reach the port.
+    app = FastAPI(
+        title="Urdu/English headline classifier",
+        version="0.1.0",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+    )
 
     def require_key(x_api_key: Annotated[str | None, Header()] = None) -> None:
         if api_key and not _keys_match(x_api_key, api_key):
@@ -73,7 +81,8 @@ def create_app(
 
     @app.get("/health")
     def health() -> dict[str, Any]:
-        return {"status": "ok", "labels": model.labels, "dataset": model.meta.get("dataset", {})}
+        # Deliberately minimal: unauthenticated, so no labels or dataset provenance here.
+        return {"status": "ok"}
 
     @app.post("/classify", response_model=ClassifyResponse, dependencies=[Depends(auth)])
     async def classify(request: Request) -> ClassifyResponse:
@@ -88,7 +97,8 @@ def create_app(
             )
         if not normalize(payload.text):
             raise HTTPException(status_code=422, detail="text has no classifiable content")
-        proba = model.predict_proba([payload.text])[0]
+        # CPU-bound: keep it off the event loop so /health and other requests stay responsive.
+        proba = (await run_in_threadpool(model.predict_proba, [payload.text]))[0]
         labels = model.labels
         top = int(proba.argmax())
         confidence = float(proba[top])

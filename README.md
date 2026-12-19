@@ -13,7 +13,7 @@ with bootstrap confidence intervals, error-analysis tooling, and a small FastAPI
 >
 > | | |
 > |---|---|
-> | **Run here** | 70 unit/integration tests (97% line+branch coverage), ruff, mypy `--strict`, bandit, pip-audit; `train`, `evaluate`, `errors`, `validate-data`; the API served locally and called with `curl`; tests on Python 3.11, 3.12 and 3.13 |
+> | **Run here** | 74 unit/integration tests (97% line+branch coverage), ruff, mypy `--strict`, bandit, pip-audit; `train`, `evaluate`, `errors`, `validate-data`; the API served locally and called with `curl`; tests on Python 3.11, 3.12 and 3.13 |
 > | **NOT run here** | the transformer fine-tune loop (needs torch + downloadable weights; **UNTESTED**); the Docker image (no Docker daemon in the sandbox: **build not tested**); GitHub Actions (workflow written, never executed); anything on real Urdu data |
 > | **Owner must run** | review the toy Urdu text; download a real dataset and follow [`docs/REAL_DATA.md`](docs/REAL_DATA.md) to get real numbers; optionally the transformer on Colab |
 
@@ -63,7 +63,7 @@ Real output from this repo's toy-trained model (a smoke test, not evidence of ac
 ```
 
 `label: null, abstained: true` is returned when the top probability is below the threshold.
-Errors: `401` bad/missing key, `413` body too large, `422` empty/invalid/too-long text.
+`GET /health` returns only `{"status":"ok"}`; `/docs` and `/openapi.json` are disabled. Errors: `401` bad/missing key, `413` body too large, `422` empty/invalid/too-long text.
 
 ## Configuration (env vars, prefix `URDUCLF_`, see `.env.example`)
 
@@ -92,7 +92,7 @@ tell you. The linear SVM gave 0.412 on the same CV. Chance for 5 balanced classe
 ## Development
 
 ```bash
-.venv/bin/pytest --cov              # 70 tests, 97% coverage (measured)
+.venv/bin/pytest --cov              # 74 tests, 97% coverage (measured)
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 .venv/bin/mypy                      # strict
 .venv/bin/bandit -q -r src

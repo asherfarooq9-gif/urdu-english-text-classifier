@@ -59,3 +59,12 @@ def test_json_logging_never_contains_extra_text(capsys):
     first = json.loads(err[0])
     assert first["chars"] == 3 and first["message"] == "hello"
     assert "ValueError" in json.loads(err[1])["exc"]
+
+
+def test_missing_split_and_leaky_data_are_clean_errors(toy_dir, tmp_path, capsys):
+    assert main(["errors", "--data-dir", str(toy_dir), "--split", "dev"]) == 2
+    row = json.dumps({"id": "a", "text": "Senate passes bill", "label": "politics"})
+    (tmp_path / "train.jsonl").write_text(row + "\n")
+    (tmp_path / "test.jsonl").write_text(row.replace('"a"', '"b"') + "\n")
+    assert main(["train", "--data-dir", str(tmp_path), "--out", str(tmp_path / "m.joblib")]) == 2
+    assert "failed validation" in capsys.readouterr().err

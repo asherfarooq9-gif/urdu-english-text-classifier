@@ -78,8 +78,10 @@ def test_api_key_enforced(model):
     assert c.post("/classify", json=body, headers={"X-API-Key": "é".encode()}).status_code == 401
 
 
-def test_health_reports_dataset_kind(model):
-    assert client(model).get("/health").json()["dataset"] == {"kind": "toy"}
+def test_health_is_minimal_and_docs_are_off(model):
+    c = client(model)
+    assert c.get("/health").json() == {"status": "ok"}
+    assert c.get("/docs").status_code == 404 and c.get("/openapi.json").status_code == 404
 
 
 def test_missing_model_fails_loudly(tmp_path):

@@ -12,6 +12,7 @@ from urduclf import evaluate as ev
 from urduclf.config import ConfigError, Settings, check_startup_safety
 from urduclf.data import (
     DataError,
+    Example,
     banner,
     load_meta,
     load_splits,
@@ -46,10 +47,21 @@ def cmd_validate(args: argparse.Namespace) -> int:
     return 0 if report.ok else 1
 
 
+def _require_valid(splits: dict[str, list[Example]]) -> None:
+    """Refuse to train/evaluate on data with leakage or other validation errors."""
+    report = validate_splits(splits)
+    if not report.ok:
+        raise DataError(
+            "dataset failed validation (run `urduclf validate-data`): "
+            + "; ".join(report.errors[:3])
+        )
+
+
 def cmd_train(args: argparse.Namespace) -> int:
     directory = Path(args.data_dir)
     meta = load_meta(directory)
     splits = load_splits(directory)
+    _require_valid(splits)
     model = train(splits["train"], _model_config(args), meta.model_dump())
     save_model(model, Path(args.out))
     print(f"{banner(meta)}\nsaved {args.out} (n_train={len(splits['train'])})")
@@ -68,6 +80,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     directory = Path(args.data_dir)
     meta = load_meta(directory)
     splits = load_splits(directory)
+    _require_valid(splits)
     cfg = _model_config(args)
     sections: list[str] = []
     y, proba, classes = cross_validated_proba(splits["train"], cfg, n_splits=args.folds)
@@ -117,6 +130,8 @@ def cmd_errors(args: argparse.Namespace) -> int:
     meta = load_meta(directory)
     splits = load_splits(directory)
     model = load_model(Path(args.model))
+    if args.split not in splits:
+        raise DataError(f"no {args.split}.jsonl in {directory.name}")
     held = splits[args.split]
     texts = [e.text for e in held]
     proba = model.predict_proba(texts)

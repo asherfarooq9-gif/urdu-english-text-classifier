@@ -166,11 +166,13 @@ def cross_validated_proba(
     every fold; the number of folds is capped by the smallest class.
     """
     texts, labels = _xy(examples)
-    splits = min(n_splits, min(Counter(labels).values()))
-    if splits < 2:
-        raise ModelError("every class needs at least 2 examples for cross-validation")
+    smallest = min(Counter(labels).values())
+    if smallest < 3:
+        # 2 folds leave 1 example of that class per training fold, too few to calibrate.
+        raise ModelError("every class needs at least 3 examples for cross-validation")
+    splits = min(n_splits, smallest)
     # Inner calibration CV must also fit inside the training part of each fold.
-    inner = max(2, min(cfg.calibration_cv, min(Counter(labels).values()) - 1))
+    inner = max(2, min(cfg.calibration_cv, smallest - 1))
     fold_cfg = ModelConfig(**{**cfg.__dict__, "calibration_cv": inner})
     pipeline = build_pipeline(fold_cfg, labels)
     skf = StratifiedKFold(n_splits=splits, shuffle=True, random_state=cfg.seed)

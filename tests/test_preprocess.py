@@ -73,3 +73,9 @@ def test_hostile_input_is_linear_time(payload):
     start = time.perf_counter()
     normalize(payload)
     assert time.perf_counter() - start < 2.0
+
+
+def test_url_cut_is_exact_even_with_length_changing_case_folds():
+    assert normalize("İhttps://evil.example/x news") == normalize("İ news")
+    assert normalize("HTTPS://X.CO/a b") == "b"
+    assert normalize("see http:// alone") == "see alone"

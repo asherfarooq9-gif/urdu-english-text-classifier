@@ -93,3 +93,13 @@ def test_save_load_roundtrip_and_tamper_detection(fitted, tmp_path):
         load_model(path)
     with pytest.raises(ModelError):
         load_model(tmp_path / "missing.joblib")
+
+
+def test_cv_requires_three_per_class():
+    rows = [
+        Example(id=f"{lab}{i}", text=f"{lab} story {i}", label=lab)
+        for lab in ("sports", "business")
+        for i in range(2)
+    ]
+    with pytest.raises(ModelError, match="at least 3"):
+        cross_validated_proba(rows, ModelConfig())

@@ -85,21 +85,24 @@ def load_jsonl(path: Path, *, labels: tuple[str, ...] = LABELS) -> list[Example]
     if path.stat().st_size > MAX_FILE_BYTES:
         raise DataError(f"{path.name} exceeds {MAX_FILE_BYTES} bytes")
     examples: list[Example] = []
-    with path.open(encoding="utf-8", errors="strict") as handle:
-        for number, line in enumerate(handle, start=1):
-            if not line.strip():
-                continue
-            try:
-                example = Example.model_validate(json.loads(line))
-            except (json.JSONDecodeError, ValidationError) as exc:
-                raise DataError(
-                    f"{path.name}:{number}: invalid record ({type(exc).__name__})"
-                ) from exc
-            if example.label not in labels:
-                raise DataError(f"{path.name}:{number}: unknown label {example.label!r}")
-            if not normalize(example.text):
-                raise DataError(f"{path.name}:{number}: text empty after normalisation")
-            examples.append(example)
+    try:
+        lines = path.read_text(encoding="utf-8", errors="strict").split(
+            "\n"
+        )  # not splitlines(): U+2028 may occur inside text
+    except UnicodeDecodeError as exc:
+        raise DataError(f"{path.name}: not valid UTF-8") from exc
+    for number, line in enumerate(lines, start=1):
+        if not line.strip():
+            continue
+        try:
+            example = Example.model_validate(json.loads(line))
+        except (json.JSONDecodeError, ValidationError) as exc:
+            raise DataError(f"{path.name}:{number}: invalid record ({type(exc).__name__})") from exc
+        if example.label not in labels:
+            raise DataError(f"{path.name}:{number}: unknown label {example.label!r}")
+        if not normalize(example.text):
+            raise DataError(f"{path.name}:{number}: text empty after normalisation")
+        examples.append(example)
     if not examples:
         raise DataError(f"{path.name}: no examples")
     return examples

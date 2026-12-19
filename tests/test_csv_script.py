@@ -45,3 +45,48 @@ def test_convert_dedups_maps_and_splits(tmp_path):
     texts = [r["text"].lower() for v in sets.values() for r in v]
     assert len(texts) == len(set(texts))  # no cross-split leakage by construction
     assert {r["label"] for v in sets.values() for r in v} == {"sports", "business"}
+
+
+def test_bom_bad_column_and_empty_splits(tmp_path):
+    src = tmp_path / "raw.csv"
+    body = "headline,category\n" + "".join(f"story {i} on shares,business\n" for i in range(10))
+    src.write_bytes(b"\xef\xbb\xbf" + body.encode("utf-8"))  # Excel-style BOM
+    out = tmp_path / "out"
+    mod = load()
+    assert (
+        mod.main(
+            [
+                str(src),
+                str(out),
+                "--text-col",
+                "headline",
+                "--label-col",
+                "category",
+                "--dev-frac",
+                "0",
+            ]
+        )
+        == 0
+    )
+    assert not (out / "dev.jsonl").exists() and (out / "train.jsonl").exists()
+    assert (
+        mod.main([str(src), str(tmp_path / "o2"), "--text-col", "nope", "--label-col", "category"])
+        == 2
+    )
+    assert (
+        mod.main(
+            [
+                str(src),
+                str(tmp_path / "o3"),
+                "--text-col",
+                "headline",
+                "--label-col",
+                "category",
+                "--map",
+                "business=unknown",
+                "--drop",
+                "business",
+            ]
+        )
+        == 2
+    )

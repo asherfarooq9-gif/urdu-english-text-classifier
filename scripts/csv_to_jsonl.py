@@ -41,8 +41,15 @@ def main(argv: list[str] | None = None) -> int:
     by_label: dict[str, list[str]] = defaultdict(list)
     stats: Counter[str] = Counter()
     csv.field_size_limit(1 << 20)
-    with open(args.csv_path, encoding="utf-8", newline="") as handle:
-        for row in csv.DictReader(handle):
+    with open(
+        args.csv_path, encoding="utf-8-sig", newline=""
+    ) as handle:  # -sig strips an Excel BOM
+        reader = csv.DictReader(handle)
+        missing = {args.text_col, args.label_col} - set(reader.fieldnames or [])
+        if missing:
+            print(f"error: column(s) not found: {sorted(missing)}", file=sys.stderr)
+            return 2
+        for row in reader:
             text = (row.get(args.text_col) or "").strip()
             raw_label = (row.get(args.label_col) or "").strip()
             label = mapping.get(raw_label, raw_label)
@@ -72,9 +79,14 @@ def main(argv: list[str] | None = None) -> int:
                 splits[split].append(
                     {"id": f"{label[:3]}-{split}-{i:06d}", "text": text, "label": label}
                 )
+    if not any(splits.values()):
+        print(f"error: no usable rows ({dict(stats)})", file=sys.stderr)
+        return 2
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
     for split, rows in splits.items():
+        if not rows:  # an empty optional split must not leave an empty file behind
+            continue
         with (out / f"{split}.jsonl").open("w", encoding="utf-8") as handle:
             for r in rows:
                 handle.write(json.dumps(r, ensure_ascii=False) + "\n")

@@ -92,6 +92,22 @@ def _normalise_chars(text: str, zwnj: ZwnjPolicy, strip_diacritics: bool) -> str
     return "".join(out)
 
 
+def _scheme_start(token: str) -> int:
+    """Index where an http:// or https:// URL starts inside ``token`` (-1 if none).
+
+    Offsets are computed on the original string, not on ``token.lower()``: lowercasing
+    can change the length of some characters and would shift the cut.
+    """
+    pos = token.find("://")
+    while pos >= 0:
+        for scheme in ("https", "http"):
+            start = pos - len(scheme)
+            if start >= 0 and token[start:pos].lower() == scheme:
+                return start
+        pos = token.find("://", pos + 3)
+    return -1
+
+
 def _strip_urls_and_mentions(text: str) -> str:
     """Drop URLs, e-mail addresses and @mentions; keep hashtag words.
 
@@ -100,14 +116,10 @@ def _strip_urls_and_mentions(text: str) -> str:
     """
     kept: list[str] = []
     for token in text.split():
-        lower = token.lower()
-        cut = min(
-            (i for i in (lower.find("http://"), lower.find("https://")) if i >= 0),
-            default=-1,
-        )
+        cut = _scheme_start(token)
         if cut >= 0:
             token = token[:cut]
-        elif lower.startswith("www.") or ("@" in token and not token.startswith("#")):
+        elif token[:4].lower() == "www." or ("@" in token and not token.startswith("#")):
             # www. links, @mentions and e-mail addresses
             continue
         if token.startswith("#"):
