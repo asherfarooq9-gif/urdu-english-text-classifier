@@ -16,7 +16,10 @@ Run::
     pip install torch transformers
     python -m urduclf.transformer --config transformer.json --data-dir data/toy
 
-``transformer.json`` example: ``{"model_id": "<multilingual-encoder-id>", "revision": "<commit-sha>", "epochs": 3}``.
+``transformer.json`` example (placeholders, fill in yourself)::
+
+    {"model_id": "<multilingual-encoder-id>", "revision": "<commit-sha>", "epochs": 3}
+
 The loop accepts an injected ``model``/``tokenizer`` so a tiny randomly
 initialised model built from a config can be used for a CPU smoke test.
 """
@@ -105,7 +108,7 @@ def finetune(
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
         tokenizer = AutoTokenizer.from_pretrained(
-            cfg.model_id, local_files_only=cfg.local_files_only
+            cfg.model_id, revision=cfg.revision, local_files_only=cfg.local_files_only
         )
         model = AutoModelForSequenceClassification.from_pretrained(
             cfg.model_id,
