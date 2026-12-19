@@ -7,7 +7,7 @@ Status (be honest about it):
   installed in the development sandbox (PyPI torch is a multi-GB CUDA build,
   the CPU wheel index and huggingface.co are unreachable), so the training loop
   is **UNTESTED**. Run it on a laptop/Colab and treat the first run as the test.
-* ``model_id`` is a REQUIRED config value with no default: the project does
+* ``model_id`` and ``revision`` are REQUIRED config values with no default: the project does
   not endorse or ship any specific checkpoint. Pick a multilingual encoder that
   covers Urdu and check its licence yourself.
 
@@ -16,7 +16,7 @@ Run::
     pip install torch transformers
     python -m urduclf.transformer --config transformer.json --data-dir data/toy
 
-``transformer.json`` example: ``{"model_id": "<multilingual-encoder-id>", "epochs": 3}``.
+``transformer.json`` example: ``{"model_id": "<multilingual-encoder-id>", "revision": "<commit-sha>", "epochs": 3}``.
 The loop accepts an injected ``model``/``tokenizer`` so a tiny randomly
 initialised model built from a config can be used for a CPU smoke test.
 """
@@ -44,6 +44,8 @@ class TransformerConfig(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     model_id: str = Field(min_length=1, max_length=256)
+    # Pin an exact commit/tag so the download is reproducible and cannot silently change.
+    revision: str = Field(min_length=1, max_length=128)
     max_length: int = Field(64, ge=8, le=512)
     epochs: int = Field(3, ge=1, le=50)
     batch_size: int = Field(16, ge=1, le=256)
@@ -67,7 +69,7 @@ def iter_batches(
         raise ValueError("batch_size must be >= 1")
     order = list(range(len(items)))
     if shuffle:
-        random.Random(seed).shuffle(order)  # noqa: S311 - reproducible shuffling, not crypto
+        random.Random(seed).shuffle(order)  # noqa: S311  # nosec B311 - reproducible shuffling, not crypto
     for start in range(0, len(order), batch_size):
         yield [items[i] for i in order[start : start + batch_size]]
 
@@ -107,6 +109,7 @@ def finetune(
         )
         model = AutoModelForSequenceClassification.from_pretrained(
             cfg.model_id,
+            revision=cfg.revision,
             num_labels=len(label_to_id),
             id2label=id_to_label,
             label2id=label_to_id,

@@ -1,0 +1,9 @@
+# Dev/test tooling pins (Python >= 3.12 as resolved here). Runtime pins: requirements.txt
+-r requirements.txt
+bandit==1.9.4
+httpx2==2.18.1
+mypy==2.5.0
+pip-audit==2.10.1
+pytest==9.2.0
+pytest-cov==7.1.0
+ruff==0.17.8

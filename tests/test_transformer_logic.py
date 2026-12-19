@@ -14,12 +14,14 @@ def test_model_id_is_required_and_validated():
     with pytest.raises(ValidationError):
         TransformerConfig()  # type: ignore[call-arg]
     with pytest.raises(ValidationError):
-        TransformerConfig(model_id="")
+        TransformerConfig(model_id="", revision="r")
     with pytest.raises(ValidationError):
-        TransformerConfig(model_id="m", learning_rate=0)
+        TransformerConfig(model_id="m", revision="r", learning_rate=0)
     with pytest.raises(ValidationError):
-        TransformerConfig(model_id="m", surprise=1)  # type: ignore[call-arg]
-    assert TransformerConfig(model_id="some/encoder").epochs == 3
+        TransformerConfig(model_id="m", revision="r", surprise=1)  # type: ignore[call-arg]
+    with pytest.raises(ValidationError):
+        TransformerConfig(model_id="m")  # type: ignore[call-arg]  # revision required
+    assert TransformerConfig(model_id="some/encoder", revision="abc").epochs == 3
 
 
 def test_label_maps_stable_and_match_labels():
