@@ -84,11 +84,18 @@ def effective_calibration_cv(labels: list[str], requested: int) -> int:
     return min(requested, min(Counter(labels).values()))
 
 
+def _logreg(c: float) -> LogisticRegression:
+    """scikit-learn >= 1.10 renamed ``C`` to ``alpha`` (= 1/C); support both."""
+    key = "alpha" if "alpha" in LogisticRegression().get_params() else "C"
+    value = 1.0 / c if key == "alpha" else c
+    return LogisticRegression(**{key: value}, max_iter=2000, class_weight="balanced")
+
+
 def build_pipeline(cfg: ModelConfig, y: list[str]) -> Pipeline:
     """Create an unfitted pipeline sized to the label distribution in ``y``."""
     base: Any
     if cfg.classifier == "logreg":
-        base = LogisticRegression(alpha=1.0 / cfg.c, max_iter=2000, class_weight="balanced")
+        base = _logreg(cfg.c)
     else:
         base = LinearSVC(C=cfg.c / 10, class_weight="balanced", random_state=cfg.seed)
     cv = effective_calibration_cv(y, cfg.calibration_cv)
