@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "urdu-english-text-classifier"
+version = "0.1.0"
+description = "Urdu / English / Roman-Urdu headline topic classifier: Unicode-aware preprocessing, classical baseline, evaluation, API."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Asher Farooq" }]
+dependencies = [
+  "scikit-learn>=1.5",
+  "numpy>=1.26",
+  "joblib>=1.4",
+  "pydantic>=2.7",
+  "pydantic-settings>=2.3",
+  "fastapi>=0.115",
+  "uvicorn>=0.30",
+]
+
+[project.optional-dependencies]
+transformer = ["torch", "transformers"]
+dev = ["pytest", "pytest-cov", "httpx", "ruff", "mypy", "bandit", "pip-audit"]
+
+[project.scripts]
+urduclf = "urduclf.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["urduclf"]
+branch = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "RUF001", "RUF003"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["sklearn.*", "joblib.*", "scipy.*"]
+ignore_missing_imports = true
