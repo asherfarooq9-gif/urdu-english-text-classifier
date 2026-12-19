@@ -1,0 +1,14 @@
+# Usage: train a model first (`urduclf train`), then
+#   URDUCLF_API_KEY=<at least 16 random chars> docker compose up --build
+services:
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"   # loopback only; put a reverse proxy in front for anything else
+    environment:
+      URDUCLF_API_KEY: ${URDUCLF_API_KEY:?set URDUCLF_API_KEY (>= 16 chars)}
+    volumes:
+      - ./models:/app/models:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
