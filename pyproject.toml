@@ -22,7 +22,7 @@ dependencies = [
 
 [project.optional-dependencies]
 transformer = ["torch", "transformers"]
-dev = ["pytest", "pytest-cov", "httpx", "ruff", "mypy", "bandit", "pip-audit"]
+dev = ["pytest", "pytest-cov", "httpx2", "ruff", "mypy", "bandit", "pip-audit"]
 
 [project.scripts]
 urduclf = "urduclf.cli:main"
