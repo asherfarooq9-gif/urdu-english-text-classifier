@@ -45,3 +45,17 @@ def test_train_evaluate_errors_end_to_end(toy_dir, tmp_path, capsys):
 def test_cli_reports_errors_cleanly(tmp_path, capsys):
     assert main(["validate-data", "--data-dir", str(tmp_path)]) == 2
     assert "error:" in capsys.readouterr().err
+
+
+def test_json_logging_never_contains_extra_text(capsys):
+    import logging
+
+    from urduclf.logging_setup import configure_logging
+
+    configure_logging()
+    logging.getLogger("t").info("hello", extra={"fields": {"chars": 3}})
+    logging.getLogger("t").error("boom", exc_info=ValueError("x"))
+    err = capsys.readouterr().err.splitlines()
+    first = json.loads(err[0])
+    assert first["chars"] == 3 and first["message"] == "hello"
+    assert "ValueError" in json.loads(err[1])["exc"]

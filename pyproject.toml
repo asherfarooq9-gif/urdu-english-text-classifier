@@ -58,5 +58,5 @@ files = ["src"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["sklearn.*", "joblib.*", "scipy.*"]
+module = ["sklearn.*", "joblib.*", "scipy.*", "torch.*", "transformers.*"]
 ignore_missing_imports = true
